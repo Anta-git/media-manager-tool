@@ -81,6 +81,12 @@
       <artifactId>imageio-jpeg</artifactId>
       <version>3.15.3</version>
     </dependency>
+    <!-- Calls Windows' and macOS' own Recycle Bin functions -->
+    <dependency>
+      <groupId>net.java.dev.jna</groupId>
+      <artifactId>jna-platform</artifactId>
+      <version>5.19.1</version>
+    </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-webmvc-test</artifactId>

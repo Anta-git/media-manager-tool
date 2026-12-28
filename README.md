@@ -1,9 +1,11 @@
 # Media Manager
 
 Browse, search and tag a large picture collection on your own computer. A Java and PostgreSQL app with a React page.
-Your pictures stay where they are: a scan reads them and never changes them.
+Your pictures stay where they are. Nothing is moved or removed unless you confirm it.
 
 - **Search language**: `(cat or dog) -type:png width>=1920 year:2023`, with errors that point at the mistake.
+- **Duplicate finder**: matches the same picture across sizes, formats and quality, and treats small edits as different.
+  You review the results, and removed files go to the Recycle Bin.
 - **Background scans** that survive a crash. Kill the app halfway, start it again, and the scan carries on.
 - **Dates** come from the photo's metadata, then from its file name, then from the file's modified date.
 - **Tags** are read from the pictures' own keywords, and you can add yours.
@@ -35,6 +37,7 @@ On Linux, the bundled PostgreSQL will not run as root. On Windows it may need th
 |---|---|
 | `search` | Turns the text into a tree with a recursive descent parser, then into SQL. User text only ever becomes parameters. |
 | `jobs` | A job queue in PostgreSQL. Workers claim jobs with `FOR UPDATE SKIP LOCKED` and hold them through a lease. |
+| `duplicates` | Finds candidates with tiny signatures, then compares each pair strictly. |
 | `library` | Scans folders, reads metadata, makes thumbnails and stores the index. |
 | `web` | The JSON API, which refuses requests from other websites. |
 
@@ -42,6 +45,13 @@ On Linux, the bundled PostgreSQL will not run as root. On Windows it may need th
 progress are saved in one transaction, so they can't disagree. The dead worker stops renewing its lease, and the job is claimed
 again within 30 seconds. The new run skips files that are already up to date. If the old worker was only slow, not dead, it finds that
 it no longer holds the job and its batch is rolled back.
+
+**How does it tell a copy from an edit?** It lines both pictures up and looks for the largest difference in any small patch,
+so one changed spot is enough to reject a pair. A heavily compressed copy also differs, so the app repeats the JPEG
+rounding from that file's own header on the better copy. If that explains the difference, they are the same picture.
+
+**What protects files from being removed by mistake?** Every group keeps at least one file. Just before each removal, the
+app checks that both files are exactly as they were when compared, and that they are not one file reached through two folders.
 
 **How is the search tested?** Besides fixed cases, a test builds 300 random searches next to the same condition in plain
 Java, and checks that PostgreSQL picks the same pictures.

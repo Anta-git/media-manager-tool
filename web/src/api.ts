@@ -17,12 +17,19 @@ export type TagCount = { name: string; count: number }
 export type Stats = { photos: number; bytes: number; unreadable: number }
 export type Job = {
   id: number
+  type: 'scan' | 'duplicates' | 'remove-duplicates'
   argument: string
   state: 'queued' | 'running' | 'done' | 'failed' | 'cancelled'
   message: string | null
   done: number
   total: number
 }
+export type Copy = Pick<Photo, 'id' | 'path' | 'name' | 'size' | 'modifiedNs' | 'width' | 'height'> & {
+  match: 'best' | 'exact' | 'picture'
+  keep: boolean
+}
+export type Duplicates = { groups: number; marked: number; bytes: number; shown: Copy[][] }
+export type Removal = { path: string; kept: string | null; error: string | null; removedAt: string }
 export type Sort = 'NEWEST' | 'OLDEST' | 'LARGEST' | 'NAME'
 
 async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -53,10 +60,15 @@ export const api = {
   removeTag: (id: number, name: string) => call<string[]>(`photos/${id}/tags?${query({ name })}`, { method: 'DELETE' }),
   setFavorite: (id: number, on: boolean) => send<void>('PUT', `photos/${id}/favorite`, { on }),
   scan: (path: string) => send<Job>('POST', 'scans', { path }),
+  duplicates: (offset: number) => call<Duplicates>(`duplicates?${query({ offset })}`),
+  findDuplicates: () => call<Job>('duplicates/search', { method: 'POST' }),
+  setKeep: (id: number, keep: boolean) => send<void>('PUT', `duplicates/${id}`, { keep }),
+  removeDuplicates: (count: number) => send<Job>('POST', 'duplicates/removal', { count }),
+  removals: () => call<Removal[]>('duplicates/removals'),
   jobs: () => call<Job[]>('jobs'),
   cancel: (id: number) => call<void>(`jobs/${id}/cancel`, { method: 'POST' }),
-  thumbnail: (p: Photo) => `/api/photos/${p.id}/thumbnail?v=${p.modifiedNs}`,
-  original: (p: Photo) => `/api/photos/${p.id}/file`,
+  thumbnail: (p: Pick<Photo, 'id' | 'modifiedNs'>) => `/api/photos/${p.id}/thumbnail?v=${p.modifiedNs}`,
+  original: (p: Pick<Photo, 'id'>) => `/api/photos/${p.id}/file`,
 }
 
 export function fileSize(bytes: number) {
