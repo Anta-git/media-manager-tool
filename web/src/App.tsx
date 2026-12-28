@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, fileSize, type Photo, type Sort, type Stats, type TagCount } from './api'
+import { Duplicates } from './Duplicates'
+import { JobStatus, useJob } from './jobs'
 import { Scans } from './Scans'
 import { Viewer } from './Viewer'
 
@@ -14,9 +16,11 @@ const EXAMPLES: [string, string][] = [
 ]
 
 const words = (tag: string) => (tag.includes(' ') ? `tag:"${tag}"` : `tag:${tag}`)
+const urlPage = () => (location.pathname === '/duplicates' ? 'duplicates' : 'library')
 const urlSearch = () => new URLSearchParams(location.search).get('q') ?? ''
 
 export function App() {
+  const [page, setPage] = useState(urlPage)
   const [text, setText] = useState(urlSearch) // what is typed
   const [q, setQ] = useState(urlSearch) // what is searched
   const [sort, setSort] = useState<Sort>('NEWEST')
@@ -48,6 +52,8 @@ export function App() {
 
   useEffect(() => {
     const back = () => {
+      setPage(urlPage())
+      setOpen(null)
       setText(urlSearch())
       setQ(urlSearch())
     }
@@ -59,8 +65,9 @@ export function App() {
     const clean = next.trim()
     setText(clean)
     setOpen(null)
-    if (clean === q) return
+    if (clean === q && page === 'library') return
     setQ(clean)
+    setPage('library')
     history.pushState(null, '', clean ? `?${new URLSearchParams({ q: clean })}` : '/')
   }
 
@@ -74,6 +81,11 @@ export function App() {
   }
 
   const changed = useCallback(() => setVersion((v) => v + 1), [])
+  const jobs = useJob(changed)
+  const showDuplicates = () => {
+    setPage('duplicates')
+    history.pushState(null, '', '/duplicates')
+  }
   const favorite = async (photo: Photo) => {
     try {
       await api.setFavorite(photo.id, !photo.favorite)
@@ -91,6 +103,22 @@ export function App() {
             Media Manager
           </a>
         </h1>
+        <nav>
+          <a
+            href="/"
+            aria-current={page === 'library' ? 'page' : undefined}
+            onClick={(e) => (e.preventDefault(), search(q || text))}
+          >
+            Library
+          </a>
+          <a
+            href="/duplicates"
+            aria-current={page === 'duplicates' ? 'page' : undefined}
+            onClick={(e) => (e.preventDefault(), showDuplicates())}
+          >
+            Duplicates
+          </a>
+        </nav>
         <form
           role="search"
           onSubmit={(e) => {
@@ -141,8 +169,9 @@ export function App() {
 
       <div className="columns">
         <aside>
-          <Scans onChange={changed} />
-          {tags.length > 0 && (
+          <Scans onStart={jobs.start} />
+          <JobStatus {...jobs} />
+          {page === 'library' && tags.length > 0 && (
             <section>
               <h2>Tags</h2>
               <ul className="tags">
@@ -157,39 +186,43 @@ export function App() {
           )}
         </aside>
 
-        <main>
-          {total !== null && stats && (
-            <p className="count" role="status">
-              {q
-                ? `${total.toLocaleString()} of ${stats.photos.toLocaleString()} pictures`
-                : `${stats.photos.toLocaleString()} pictures, ${fileSize(stats.bytes)}`}
-            </p>
-          )}
-          {stats?.photos === 0 && <p>Add a folder to see its pictures here. Nothing in the folder is changed.</p>}
-          <ul className="grid">
-            {photos.map((photo, i) => (
-              <li key={photo.id}>
-                <button className="tile" onClick={() => setOpen(i)} aria-label={photo.name}>
-                  {photo.error ? (
-                    <span className="broken">Can’t read {photo.name}</span>
-                  ) : (
-                    <img src={api.thumbnail(photo)} alt="" loading="lazy" />
+        {page === 'duplicates' ? (
+          <Duplicates version={version} busy={jobs.busy} onStart={jobs.start} />
+        ) : (
+          <main>
+            {total !== null && stats && (
+              <p className="count" role="status">
+                {q
+                  ? `${total.toLocaleString()} of ${stats.photos.toLocaleString()} pictures`
+                  : `${stats.photos.toLocaleString()} pictures, ${fileSize(stats.bytes)}`}
+              </p>
+            )}
+            {stats?.photos === 0 && <p>Add a folder to see its pictures here. Nothing in the folder is changed.</p>}
+            <ul className="grid">
+              {photos.map((photo, i) => (
+                <li key={photo.id}>
+                  <button className="tile" onClick={() => setOpen(i)} aria-label={photo.name}>
+                    {photo.error ? (
+                      <span className="broken">Can’t read {photo.name}</span>
+                    ) : (
+                      <img src={api.thumbnail(photo)} alt="" loading="lazy" />
+                    )}
+                  </button>
+                  {photo.favorite && (
+                    <span className="star" title="Favorite">
+                      ★
+                    </span>
                   )}
-                </button>
-                {photo.favorite && (
-                  <span className="star" title="Favorite">
-                    ★
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
-          {total !== null && photos.length < total && (
-            <button className="more" onClick={more}>
-              Show more
-            </button>
-          )}
-        </main>
+                </li>
+              ))}
+            </ul>
+            {total !== null && photos.length < total && (
+              <button className="more" onClick={more}>
+                Show more
+              </button>
+            )}
+          </main>
+        )}
       </div>
 
       {open !== null && photos[open] && (
