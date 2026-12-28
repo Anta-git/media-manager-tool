@@ -1,0 +1,20 @@
+spring:
+  application:
+    name: media-manager
+  web:
+    error:
+      include-message: always
+
+server:
+  # Only this computer can connect
+  address: 127.0.0.1
+  port: 8080
+  shutdown: graceful
+
+photos:
+  # The index and thumbnails. Your pictures are never copied here.
+  data-dir: ${user.home}/.media-manager
+  # Leave empty to use the bundled PostgreSQL, or give a JDBC URL to use your own
+  database-url: ""
+  open-browser: true
+  job-lease: 30s
