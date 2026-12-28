@@ -1,3 +1,55 @@
 # Media Manager
 
-Browse, search and tag a large picture collection on your own computer.
+Browse, search and tag a large picture collection on your own computer. A Java and PostgreSQL app with a React page.
+Your pictures stay where they are: a scan reads them and never changes them.
+
+- **Search language**: `(cat or dog) -type:png width>=1920 year:2023`, with errors that point at the mistake.
+- **Background scans** that survive a crash. Kill the app halfway, start it again, and the scan carries on.
+- **Dates** come from the photo's metadata, then from its file name, then from the file's modified date.
+- **Tags** are read from the pictures' own keywords, and you can add yours.
+- **Nothing to install** besides Java. The download brings its own PostgreSQL.
+
+## Run it
+
+Needs Java 21 or newer.
+
+    java -jar media-manager-tool-0.1.0.jar
+
+It opens http://localhost:8080 in your browser. Paste a folder path to scan it.
+
+The index and thumbnails are kept in `.media-manager` in your home folder. Settings go on the command line:
+
+| Setting | What it does |
+|---|---|
+| `--photos.data-dir=D:\index` | Keeps the index somewhere else |
+| `--photos.database-url=jdbc:postgresql://…` | Uses your own PostgreSQL instead of the bundled one |
+| `--server.port=9000` | Uses another port |
+| `--photos.open-browser=false` | Does not open the browser |
+
+On Linux, the bundled PostgreSQL will not run as root. On Windows it may need the
+[Visual C++ 2013 runtime](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist).
+
+## How it works
+
+| Package | What it does |
+|---|---|
+| `search` | Turns the text into a tree with a recursive descent parser, then into SQL. User text only ever becomes parameters. |
+| `jobs` | A job queue in PostgreSQL. Workers claim jobs with `FOR UPDATE SKIP LOCKED` and hold them through a lease. |
+| `library` | Scans folders, reads metadata, makes thumbnails and stores the index. |
+| `web` | The JSON API, which refuses requests from other websites. |
+
+**What happens when the app is killed during a scan?** Files are saved in batches of 100. Each batch and the job's
+progress are saved in one transaction, so they can't disagree. The dead worker stops renewing its lease, and the job is claimed
+again within 30 seconds. The new run skips files that are already up to date. If the old worker was only slow, not dead, it finds that
+it no longer holds the job and its batch is rolled back.
+
+**How is the search tested?** Besides fixed cases, a test builds 300 random searches next to the same condition in plain
+Java, and checks that PostgreSQL picks the same pictures.
+
+## Develop
+
+Needs Java 21, Maven and Node 22. Tests run against a real PostgreSQL, which they start themselves.
+
+    mvn verify                                                   # build and test everything
+    java -jar target/media-manager-tool-0.1.0.jar                # run it
+    cd web && npm run dev                                        # the page alone, reloading as you edit
