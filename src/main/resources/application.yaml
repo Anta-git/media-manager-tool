@@ -18,3 +18,7 @@ photos:
   database-url: ""
   open-browser: true
   job-lease: 30s
+  # Addresses the page may be opened at. Add one here only when hosting a demo.
+  allowed-hosts: localhost, 127.0.0.1
+  # Set to a folder to run as a public demo: it shows that folder and refuses every change
+  # demo-pictures: /demo/pictures

@@ -18,7 +18,7 @@ import tools.anta.photos.search.SqlFilter;
 public class PhotoStore {
     public static final int PAGE = 120;
     private static final String COLUMNS = "p.id, p.path, p.name, p.ext, p.size, p.modified_ns, p.width, p.height, p.taken, "
-            + "p.date_source, p.camera, p.error, p.favorite";
+            + "p.date_source, p.camera, p.author, p.error, p.favorite";
 
     private final JdbcClient db;
 
@@ -122,12 +122,12 @@ public class PhotoStore {
     /** Adds a file, or updates it while keeping its favorite mark and the user's tags. */
     void save(ScannedFile f) {
         long id = db.sql("INSERT INTO photos (path, folder, name, ext, size, modified_ns, width, height, taken, date_source, "
-                        + "camera, error) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (path) DO UPDATE SET "
+                        + "camera, author, error) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (path) DO UPDATE SET "
                         + "size = excluded.size, modified_ns = excluded.modified_ns, width = excluded.width, "
                         + "height = excluded.height, taken = excluded.taken, date_source = excluded.date_source, "
-                        + "camera = excluded.camera, error = excluded.error, missing = false RETURNING id")
+                        + "camera = excluded.camera, author = excluded.author, error = excluded.error, missing = false RETURNING id")
                 .params(f.path().toString(), f.path().getParent().toString(), f.path().getFileName().toString(), f.ext(),
-                        f.size(), f.modifiedNs(), f.width(), f.height(), f.taken(), f.dateSource(), f.camera(), f.error())
+                        f.size(), f.modifiedNs(), f.width(), f.height(), f.taken(), f.dateSource(), f.camera(), f.author(), f.error())
                 .query(Long.class).single();
         db.sql("DELETE FROM photo_tags WHERE photo_id = ? AND source = 'file'").param(id).update();
         link(id, f.keywords(), "file");

@@ -31,6 +31,18 @@ The index and thumbnails are kept in `.media-manager` in your home folder. Setti
 On Linux, the bundled PostgreSQL will not run as root. On Windows it may need the
 [Visual C++ 2013 runtime](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist).
 
+## The demo
+
+The same app can run as a public, read-only demo. It shows only the [sample pictures](demo/pictures), refuses every change on the
+server, and has no uploads. The container image is filled while it is built, so it starts with the pictures already indexed.
+
+    mvn package
+    docker build -f demo/Dockerfile -t media-manager-demo .
+    docker run -p 8080:8080 media-manager-demo
+
+On a real address, also set `PHOTOS_ALLOWED_HOSTS` to its host name. The app refuses requests for any other name. The pictures are
+CC BY 2.0, and their photographers are listed in [credits.html](demo/credits.html).
+
 ## How it works
 
 | Package | What it does |

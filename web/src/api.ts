@@ -9,6 +9,7 @@ export type Photo = {
   taken: string
   dateSource: string
   camera: string | null
+  author: string | null
   error: string | null
   favorite: boolean
 }
@@ -54,6 +55,7 @@ export const api = {
   photos: (q: string, sort: Sort, offset: number, signal?: AbortSignal) =>
     call<Page>(`photos?${query({ q, sort, offset })}`, { signal }),
   tagCounts: (q: string, signal?: AbortSignal) => call<TagCount[]>(`tags?${query({ q })}`, { signal }),
+  settings: () => call<{ demo: boolean }>('settings'),
   stats: () => call<Stats>('stats'),
   tags: async (id: number) => (await call<{ tags: string[] }>(`photos/${id}`)).tags,
   addTag: (id: number, name: string) => send<string[]>('POST', `photos/${id}/tags`, { name }),
