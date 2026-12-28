@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
-import { api, fileSize, type Copy, type Duplicates as Found, type Job, type Removal } from './api'
+import { api, DEMO, fileSize, type Copy, type Duplicates as Found, type Job, type Removal } from './api'
 
 const REASON = { best: 'Best copy', exact: 'Identical file', picture: 'Same picture' }
 
-type Props = { version: number; demo: boolean; busy: boolean; onStart: (request: Promise<Job>) => Promise<boolean> }
+type Props = { version: number; busy: boolean; onStart: (request: Promise<Job>) => Promise<boolean> }
 
-export function Duplicates({ version, demo, busy, onStart }: Props) {
+export function Duplicates({ version, busy, onStart }: Props) {
   const [found, setFound] = useState<Found>()
   const [removals, setRemovals] = useState<Removal[]>([])
   const [offset, setOffset] = useState(0)
@@ -43,7 +43,7 @@ export function Duplicates({ version, demo, busy, onStart }: Props) {
   return (
     <main>
       <div className="bar">
-        {!demo && (
+        {!DEMO && (
           <button disabled={busy} onClick={() => onStart(api.findDuplicates())}>
             Find duplicates
           </button>
@@ -55,7 +55,7 @@ export function Duplicates({ version, demo, busy, onStart }: Props) {
           </p>
         )}
         {found.marked > 0 &&
-          !demo &&
+          !DEMO &&
           (confirming ? (
             <>
               <button
@@ -98,7 +98,7 @@ export function Duplicates({ version, demo, busy, onStart }: Props) {
                   {fileSize(copy.size)}
                 </small>
               </p>
-              {!demo && (
+              {!DEMO && (
                 <div className="choice">
                   <button aria-pressed={copy.keep} disabled={busy} onClick={() => keep(copy, true)}>
                     Keep

@@ -1,4 +1,0 @@
-web/node_modules
-.git
-target/*
-!target/media-manager-tool-*.jar

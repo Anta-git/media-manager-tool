@@ -1,0 +1,9 @@
+[
+  ["beach", "has the tag, or the word in its file name"],
+  ["cat or dog", "either one"],
+  ["bird -duck", "the first without the second"],
+  ["(cat or dog) width>=900", "brackets group things together"],
+  ["type:webp folder:copies", "a file type, inside one folder"],
+  ["orientation:portrait size>0.1", "tall, and more than 0.1 MB"],
+  ["(cat or", "a mistake, to see how it is reported"]
+]

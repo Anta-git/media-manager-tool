@@ -33,15 +33,13 @@ On Linux, the bundled PostgreSQL will not run as root. On Windows it may need th
 
 ## The demo
 
-The same app can run as a public, read-only demo. It shows only the [sample pictures](demo/pictures), refuses every change on the
-server, and has no uploads. The container image is filled while it is built, so it starts with the pictures already indexed.
+The demo on the website is this same page with the [sample pictures](demo/pictures), but no server. A script runs the app on
+the pictures, saves what it answers, and builds the page to use the saved answers. The searches it can show are every tag and
+the ones in [demo-searches.json](web/src/demo-searches.json).
 
-    mvn package
-    docker build -f demo/Dockerfile -t media-manager-demo .
-    docker run -p 8080:8080 media-manager-demo
+    mvn package && node demo/record.mjs                          # writes target/demo
 
-On a real address, also set `PHOTOS_ALLOWED_HOSTS` to its host name. The app refuses requests for any other name. The pictures are
-CC BY 2.0, and their photographers are listed in [credits.html](demo/credits.html).
+The pictures are CC BY 2.0, and their photographers are listed in [credits.html](demo/credits.html).
 
 ## How it works
 

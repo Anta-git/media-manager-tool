@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { api, fileSize, type Photo } from './api'
+import { api, DEMO, fileSize, type Photo } from './api'
 
 type Props = {
   photo: Photo
-  demo: boolean
   onClose: () => void
   onMove: (step: number) => void
   onFavorite: () => void
@@ -11,7 +10,7 @@ type Props = {
   onTagsChanged: () => void
 }
 
-export function Viewer({ photo, demo, onClose, onMove, onFavorite, onTag, onTagsChanged }: Props) {
+export function Viewer({ photo, onClose, onMove, onFavorite, onTag, onTagsChanged }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [tags, setTags] = useState<string[]>([])
   const [name, setName] = useState('')
@@ -41,7 +40,7 @@ export function Viewer({ photo, demo, onClose, onMove, onFavorite, onTag, onTags
         if (e.target instanceof HTMLInputElement) return
         if (e.key === 'ArrowLeft') onMove(-1)
         if (e.key === 'ArrowRight') onMove(1)
-        if (e.key === 'f' && !demo && !e.ctrlKey && !e.metaKey) onFavorite()
+        if (e.key === 'f' && !DEMO && !e.ctrlKey && !e.metaKey) onFavorite()
       }}
     >
       <div className="stage">
@@ -55,7 +54,7 @@ export function Viewer({ photo, demo, onClose, onMove, onFavorite, onTag, onTags
           <button onClick={() => onMove(1)} aria-label="Next picture">
             →
           </button>
-          {!demo && (
+          {!DEMO && (
             <button aria-pressed={photo.favorite} onClick={onFavorite}>
               {photo.favorite ? '★ Favorite' : '☆ Favorite'}
             </button>
@@ -96,7 +95,7 @@ export function Viewer({ photo, demo, onClose, onMove, onFavorite, onTag, onTags
           {tags.map((tag) => (
             <li key={tag}>
               <button onClick={() => onTag(tag)}>{tag}</button>
-              {!demo && (
+              {!DEMO && (
                 <button aria-label={`Remove tag ${tag}`} onClick={() => change(api.removeTag(photo.id, tag))}>
                   ×
                 </button>
@@ -104,7 +103,7 @@ export function Viewer({ photo, demo, onClose, onMove, onFavorite, onTag, onTags
             </li>
           ))}
         </ul>
-        {!demo && (
+        {!DEMO && (
           <form
             className="add"
             onSubmit={(e) => {
