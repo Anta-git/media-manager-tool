@@ -9,17 +9,21 @@ Your pictures stay where they are. Nothing is moved or removed unless you confir
 - **Background scans** that survive a crash. Kill the app halfway, start it again, and the scan carries on.
 - **Dates** come from the photo's metadata, then from its file name, then from the file's modified date.
 - **Tags** are read from the pictures' own keywords, and you can add yours.
-- **Nothing to install** besides Java. The download brings its own PostgreSQL.
+- **Nothing to install**. The download brings its own Java and PostgreSQL.
 
 ## Run it
 
-Needs Java 21 or newer.
+Get the download for your system from the [latest release](https://github.com/Anta-git/media-manager-tool/releases/latest).
+Java and PostgreSQL are included.
 
-    java -jar media-manager-tool-0.1.0.jar
+- **Windows**: unzip `media-manager-windows.zip` and open `media-manager.exe`. Windows may warn about an unknown publisher,
+  because the app isn't signed. Close the black window to stop the app.
+- **Linux**: unpack `media-manager-linux.tar.gz` and run `media-manager/bin/media-manager`.
+- **Anything else**, such as a Mac: install Java 21 or newer and run `java -jar media-manager.jar`.
 
 It opens http://localhost:8080 in your browser. Paste a folder path to scan it.
 
-The index and thumbnails are kept in `.media-manager` in your home folder. Settings go on the command line:
+The index and thumbnails are kept in `.media-manager` in your home folder. Settings go on the command line, after the app's name:
 
 | Setting | What it does |
 |---|---|
@@ -73,3 +77,5 @@ Needs Java 21, Maven and Node 22. Tests run against a real PostgreSQL, which the
     mvn verify                                                   # build and test everything
     java -jar target/media-manager-tool-0.1.0.jar                # run it
     cd web && npm run dev                                        # the page alone, reloading as you edit
+
+To release a version, push a tag such as `v0.1.0`. That builds the downloads and puts them in a draft release to publish by hand.
