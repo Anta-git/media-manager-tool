@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { api, fileSize, type Photo } from './api'
+import { api, DEMO, fileSize, type Photo } from './api'
 
 type Props = {
   photo: Photo
@@ -40,7 +40,7 @@ export function Viewer({ photo, onClose, onMove, onFavorite, onTag, onTagsChange
         if (e.target instanceof HTMLInputElement) return
         if (e.key === 'ArrowLeft') onMove(-1)
         if (e.key === 'ArrowRight') onMove(1)
-        if (e.key === 'f' && !e.ctrlKey && !e.metaKey) onFavorite()
+        if (e.key === 'f' && !DEMO && !e.ctrlKey && !e.metaKey) onFavorite()
       }}
     >
       <div className="stage">
@@ -54,9 +54,11 @@ export function Viewer({ photo, onClose, onMove, onFavorite, onTag, onTagsChange
           <button onClick={() => onMove(1)} aria-label="Next picture">
             →
           </button>
-          <button aria-pressed={photo.favorite} onClick={onFavorite}>
-            {photo.favorite ? '★ Favorite' : '☆ Favorite'}
-          </button>
+          {!DEMO && (
+            <button aria-pressed={photo.favorite} onClick={onFavorite}>
+              {photo.favorite ? '★ Favorite' : '☆ Favorite'}
+            </button>
+          )}
           <button className="close" onClick={onClose}>
             Close
           </button>
@@ -79,6 +81,12 @@ export function Viewer({ photo, onClose, onMove, onFavorite, onTag, onTagsChange
               <dd>{photo.camera}</dd>
             </>
           )}
+          {photo.author && (
+            <>
+              <dt>Photographer</dt>
+              <dd>{photo.author}</dd>
+            </>
+          )}
           <dt>Location</dt>
           <dd className="wrap">{photo.path}</dd>
         </dl>
@@ -87,23 +95,27 @@ export function Viewer({ photo, onClose, onMove, onFavorite, onTag, onTagsChange
           {tags.map((tag) => (
             <li key={tag}>
               <button onClick={() => onTag(tag)}>{tag}</button>
-              <button aria-label={`Remove tag ${tag}`} onClick={() => change(api.removeTag(photo.id, tag))}>
-                ×
-              </button>
+              {!DEMO && (
+                <button aria-label={`Remove tag ${tag}`} onClick={() => change(api.removeTag(photo.id, tag))}>
+                  ×
+                </button>
+              )}
             </li>
           ))}
         </ul>
-        <form
-          className="add"
-          onSubmit={(e) => {
-            e.preventDefault()
-            change(api.addTag(photo.id, name))
-            setName('')
-          }}
-        >
-          <input aria-label="New tag" placeholder="Add a tag" value={name} onChange={(e) => setName(e.target.value)} />
-          <button disabled={!name.trim()}>Add</button>
-        </form>
+        {!DEMO && (
+          <form
+            className="add"
+            onSubmit={(e) => {
+              e.preventDefault()
+              change(api.addTag(photo.id, name))
+              setName('')
+            }}
+          >
+            <input aria-label="New tag" placeholder="Add a tag" value={name} onChange={(e) => setName(e.target.value)} />
+            <button disabled={!name.trim()}>Add</button>
+          </form>
+        )}
         {error && (
           <p className="error" role="alert">
             {error}

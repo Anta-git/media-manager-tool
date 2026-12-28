@@ -47,7 +47,7 @@ public final class Images {
         ImageIO.setUseCache(false); // small reads, so skip the temporary files
     }
 
-    record Details(int width, int height, LocalDateTime taken, String camera, List<String> keywords) {
+    record Details(int width, int height, LocalDateTime taken, String camera, String author, List<String> keywords) {
     }
 
     /**
@@ -116,7 +116,7 @@ public final class Images {
             int height = source.reader.getHeight(0);
             boolean sideways = orientation(metadata) >= 5;
             return new Details(sideways ? height : width, sideways ? width : height,
-                    taken(metadata), camera(metadata), keywords(metadata));
+                    taken(metadata), camera(metadata), author(metadata), keywords(metadata));
         }
     }
 
@@ -219,6 +219,12 @@ public final class Images {
         String name = Stream.of(exif.getString(ExifIFD0Directory.TAG_MAKE), exif.getString(ExifIFD0Directory.TAG_MODEL))
                 .filter(Objects::nonNull).map(Images::clean).filter(s -> !s.isEmpty()).collect(Collectors.joining(" "));
         return name.isEmpty() ? null : name;
+    }
+
+    private static String author(Metadata metadata) {
+        IptcDirectory iptc = metadata.getFirstDirectoryOfType(IptcDirectory.class);
+        String name = iptc == null ? null : iptc.getString(IptcDirectory.TAG_BY_LINE);
+        return name == null || clean(name).isEmpty() ? null : clean(name);
     }
 
     private static List<String> keywords(Metadata metadata) {

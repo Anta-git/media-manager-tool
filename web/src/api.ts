@@ -1,3 +1,5 @@
+import { demoReads } from './demo'
+
 export type Photo = {
   id: number
   path: string
@@ -9,6 +11,7 @@ export type Photo = {
   taken: string
   dateSource: string
   camera: string | null
+  author: string | null
   error: string | null
   favorite: boolean
 }
@@ -50,7 +53,7 @@ const send = <T>(method: string, path: string, body: unknown) => call<T>(path, {
 const query = (values: Record<string, string | number>) =>
   new URLSearchParams(Object.entries(values).map(([k, v]) => [k, String(v)])).toString()
 
-export const api = {
+const server = {
   photos: (q: string, sort: Sort, offset: number, signal?: AbortSignal) =>
     call<Page>(`photos?${query({ q, sort, offset })}`, { signal }),
   tagCounts: (q: string, signal?: AbortSignal) => call<TagCount[]>(`tags?${query({ q })}`, { signal }),
@@ -68,8 +71,12 @@ export const api = {
   jobs: () => call<Job[]>('jobs'),
   cancel: (id: number) => call<void>(`jobs/${id}/cancel`, { method: 'POST' }),
   thumbnail: (p: Pick<Photo, 'id' | 'modifiedNs'>) => `/api/photos/${p.id}/thumbnail?v=${p.modifiedNs}`,
-  original: (p: Pick<Photo, 'id'>) => `/api/photos/${p.id}/file`,
+  original: (p: Pick<Photo, 'id' | 'name'>) => `/api/photos/${p.id}/file`,
 }
+
+/** The website's demo is this same page, built to run from saved results. The controls that change things are hidden in it. */
+export const DEMO = import.meta.env.MODE === 'demo'
+export const api = DEMO ? { ...server, ...demoReads } : server
 
 export function fileSize(bytes: number) {
   const [unit, scale] = bytes >= 1e9 ? ['GB', 1e9] : bytes >= 1e6 ? ['MB', 1e6] : ['KB', 1e3]

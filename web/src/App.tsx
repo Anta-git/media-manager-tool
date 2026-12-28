@@ -1,22 +1,27 @@
 import { useCallback, useEffect, useState } from 'react'
-import { api, fileSize, type Photo, type Sort, type Stats, type TagCount } from './api'
+import { api, DEMO, fileSize, type Photo, type Sort, type Stats, type TagCount } from './api'
+import searches from './demo-searches.json'
 import { Duplicates } from './Duplicates'
 import { JobStatus, useJob } from './jobs'
 import { Scans } from './Scans'
 import { Viewer } from './Viewer'
 
-const EXAMPLES: [string, string][] = [
-  ['beach', 'has the tag, or the word in its file name'],
-  ['cat or dog', 'either one'],
-  ['beach -night', 'the first without the second'],
-  ['(cat or dog) year:2023', 'brackets group things together'],
-  ['width>=1920 type:png,jpg', 'at least this wide, and one of these types'],
-  ['favorite:yes orientation:portrait', 'tall favorites'],
-  ['folder:"my trip" size>5', 'folder name, and more than 5 MB'],
-]
+const EXAMPLES = DEMO
+  ? searches
+  : [
+      ['beach', 'has the tag, or the word in its file name'],
+      ['cat or dog', 'either one'],
+      ['beach -night', 'the first without the second'],
+      ['(cat or dog) year:2023', 'brackets group things together'],
+      ['width>=1920 type:png,jpg', 'at least this wide, and one of these types'],
+      ['favorite:yes orientation:portrait', 'tall favorites'],
+      ['folder:"my trip" size>5', 'folder name, and more than 5 MB'],
+    ]
 
 const words = (tag: string) => (tag.includes(' ') ? `tag:"${tag}"` : `tag:${tag}`)
-const urlPage = () => (location.pathname === '/duplicates' ? 'duplicates' : 'library')
+const HOME = DEMO ? './' : '/'
+const DUPLICATES = DEMO ? '?page=duplicates' : '/duplicates'
+const urlPage = () => ((DEMO ? location.search : location.pathname) === DUPLICATES ? 'duplicates' : 'library')
 const urlSearch = () => new URLSearchParams(location.search).get('q') ?? ''
 
 export function App() {
@@ -31,7 +36,7 @@ export function App() {
   const [stats, setStats] = useState<Stats | null>(null)
   const [error, setError] = useState('')
   const [open, setOpen] = useState<number | null>(null)
-  const [help, setHelp] = useState(false)
+  const [help, setHelp] = useState(DEMO && innerWidth > 700)
 
   useEffect(() => {
     const abort = new AbortController()
@@ -68,7 +73,7 @@ export function App() {
     if (clean === q && page === 'library') return
     setQ(clean)
     setPage('library')
-    history.pushState(null, '', clean ? `?${new URLSearchParams({ q: clean })}` : '/')
+    history.pushState(null, '', clean ? `?${new URLSearchParams({ q: clean })}` : HOME)
   }
 
   const more = async () => {
@@ -84,7 +89,8 @@ export function App() {
   const jobs = useJob(changed)
   const showDuplicates = () => {
     setPage('duplicates')
-    history.pushState(null, '', '/duplicates')
+    setHelp(false)
+    history.pushState(null, '', DUPLICATES)
   }
   const favorite = async (photo: Photo) => {
     try {
@@ -97,22 +103,28 @@ export function App() {
 
   return (
     <>
+      {DEMO && (
+        <p className="demo">
+          A demo with sample pictures. It shows results saved from the real app, so changes are turned off.{' '}
+          <a href="credits.html">Photo credits</a>
+        </p>
+      )}
       <header>
         <h1>
-          <a href="/" onClick={(e) => (e.preventDefault(), search(''))}>
+          <a href={HOME} onClick={(e) => (e.preventDefault(), search(''))}>
             Media Manager
           </a>
         </h1>
         <nav>
           <a
-            href="/"
+            href={HOME}
             aria-current={page === 'library' ? 'page' : undefined}
             onClick={(e) => (e.preventDefault(), search(q || text))}
           >
             Library
           </a>
           <a
-            href="/duplicates"
+            href={DUPLICATES}
             aria-current={page === 'duplicates' ? 'page' : undefined}
             onClick={(e) => (e.preventDefault(), showDuplicates())}
           >
@@ -129,7 +141,7 @@ export function App() {
           <input
             type="search"
             aria-label="Search"
-            placeholder="Search, such as (cat or dog) year:2023"
+            placeholder={`Search, such as (cat or dog) ${DEMO ? 'width>=900' : 'year:2023'}`}
             value={text}
             onChange={(e) => {
               setText(e.target.value)
@@ -169,15 +181,19 @@ export function App() {
 
       <div className="columns">
         <aside>
-          <Scans onStart={jobs.start} />
-          <JobStatus {...jobs} />
+          {!DEMO && (
+            <>
+              <Scans onStart={jobs.start} />
+              <JobStatus {...jobs} />
+            </>
+          )}
           {page === 'library' && tags.length > 0 && (
             <section>
               <h2>Tags</h2>
               <ul className="tags">
                 {tags.map((t) => (
                   <li key={t.name}>
-                    <button onClick={() => search(q ? `(${q}) ${words(t.name)}` : words(t.name))}>{t.name}</button>
+                    <button onClick={() => search(q && !DEMO ? `(${q}) ${words(t.name)}` : words(t.name))}>{t.name}</button>
                     <span>{t.count.toLocaleString()}</span>
                   </li>
                 ))}
@@ -229,6 +245,7 @@ export function App() {
         <Viewer
           key={photos[open].id}
           photo={photos[open]}
+
           onClose={() => setOpen(null)}
           onMove={(step) => setOpen(Math.min(photos.length - 1, Math.max(0, open + step)))}
           onFavorite={() => favorite(photos[open])}

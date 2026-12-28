@@ -31,6 +31,16 @@ The index and thumbnails are kept in `.media-manager` in your home folder. Setti
 On Linux, the bundled PostgreSQL will not run as root. On Windows it may need the
 [Visual C++ 2013 runtime](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist).
 
+## The demo
+
+The demo on the website is this same page with the [sample pictures](demo/pictures), but no server. A script runs the app on
+the pictures, saves what it answers, and builds the page to use the saved answers. The searches it can show are every tag and
+the ones in [demo-searches.json](web/src/demo-searches.json).
+
+    mvn package && node demo/record.mjs                          # writes target/demo
+
+The pictures are CC BY 2.0, and their photographers are listed in [credits.html](demo/credits.html).
+
 ## How it works
 
 | Package | What it does |
