@@ -12,6 +12,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
+import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /** A PostgreSQL that lives in the app's data folder, and starts and stops with the app. */
@@ -75,19 +76,26 @@ final class BundledPostgres implements AutoCloseable {
         if (!Files.exists(pidFile)) {
             return;
         }
-        Optional<Path> program = ProcessHandle.of(Long.parseLong(Files.readAllLines(pidFile).getFirst().strip()))
-                .flatMap(p -> p.info().command()).map(Path::of);
+        Logger log = LoggerFactory.getLogger(BundledPostgres.class);
+        long pid = Long.parseLong(Files.readAllLines(pidFile).getFirst().strip());
+        Optional<ProcessHandle> process = ProcessHandle.of(pid);
+        if (process.isEmpty()) {
+            return; // it ended too, and PostgreSQL clears up after itself
+        }
         // After a restart of the computer the number may belong to some other program, which must be left alone.
-        if (program.isEmpty() || !program.get().startsWith(home.resolve("postgres").toRealPath())) {
+        Optional<Path> program = process.get().info().command().map(Path::of).filter(Files::exists);
+        // Real paths, because Windows can give the same folder a short name, such as RUNNER~1.
+        if (program.isEmpty() || !program.get().toRealPath().startsWith(home.resolve("postgres").toRealPath())) {
+            log.info("Process {} is not our database but {}", pid, program.map(Path::toString).orElse("unknown"));
             return;
         }
-        LoggerFactory.getLogger(BundledPostgres.class).info("Stopping the database left over from last time");
+        log.info("Stopping the database left over from last time");
         List<String> stop = List.of(program.get().resolveSibling("pg_ctl").toString(), "stop", "-w", "-t", "30",
                 "-m", "fast", "-D", database.toString());
         try {
-            Process process = new ProcessBuilder(stop).redirectErrorStream(true)
+            Process stopping = new ProcessBuilder(stop).redirectErrorStream(true)
                     .redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
-            if (!process.waitFor(40, TimeUnit.SECONDS) || process.exitValue() != 0) {
+            if (!stopping.waitFor(40, TimeUnit.SECONDS) || stopping.exitValue() != 0) {
                 throw new IOException("The database left over from last time did not stop. Restart the computer and try again.");
             }
         } catch (InterruptedException e) {
