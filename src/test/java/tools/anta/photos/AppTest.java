@@ -22,6 +22,6 @@ public abstract class AppTest {
 
     @BeforeEach
     void empty() {
-        db.sql("TRUNCATE photos, tags, photo_tags, jobs RESTART IDENTITY").update();
+        db.sql("TRUNCATE photos, tags, photo_tags, jobs, fingerprints, duplicates, removals RESTART IDENTITY").update();
     }
 }

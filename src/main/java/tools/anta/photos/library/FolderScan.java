@@ -186,7 +186,8 @@ public class FolderScan implements JobHandler {
             source = named.isPresent() ? "file name" : "file modified date";
         }
         return new ScannedFile(f.path, f.ext, f.size, f.modifiedNs, details == null ? null : details.width(),
-                details == null ? null : details.height(), taken, source, details == null ? null : details.camera(), error,
+                details == null ? null : details.height(), taken, source, details == null ? null : details.camera(),
+                details == null ? null : details.author(), error,
                 details == null ? List.of() : details.keywords());
     }
 }

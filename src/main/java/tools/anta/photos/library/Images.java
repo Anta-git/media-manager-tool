@@ -7,11 +7,13 @@ import com.drew.metadata.Metadata;
 import com.drew.metadata.exif.ExifIFD0Directory;
 import com.drew.metadata.exif.ExifSubIFDDirectory;
 import com.drew.metadata.iptc.IptcDirectory;
+import java.awt.AlphaComposite;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
+import java.awt.image.DataBufferInt;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -32,22 +34,78 @@ import javax.imageio.ImageReader;
 import javax.imageio.stream.ImageInputStream;
 
 /** Reads picture files. */
-final class Images {
+public final class Images {
     /** File extensions the library understands, with their media types. */
     static final Map<String, String> TYPES = Map.of("jpg", "image/jpeg", "jpeg", "image/jpeg", "jfif", "image/jpeg",
             "png", "image/png", "gif", "image/gif", "bmp", "image/bmp", "webp", "image/webp",
             "tif", "image/tiff", "tiff", "image/tiff");
     private static final DateTimeFormatter EXIF_DATE = DateTimeFormatter.ofPattern("yyyy:MM:dd HH:mm:ss");
     private static final long MAX_PIXELS = 400_000_000;
+    private static final long MAX_COMPARED_PIXELS = 60_000_000;
 
     static {
         ImageIO.setUseCache(false); // small reads, so skip the temporary files
     }
 
-    record Details(int width, int height, LocalDateTime taken, String camera, List<String> keywords) {
+    record Details(int width, int height, LocalDateTime taken, String camera, String author, List<String> keywords) {
+    }
+
+    /**
+     * A whole picture, the right way up.
+     *
+     * @param lossy  whether the format throws detail away
+     * @param turned whether it is stored in another orientation
+     */
+    public record Pixels(Path file, int width, int height, int[] argb, boolean lossy, boolean turned) {
+    }
+
+    /** Thrown for pictures that only an identical file can match. */
+    public static class NotComparable extends IOException {
+        NotComparable(String message) {
+            super(message);
+        }
     }
 
     private Images() {
+    }
+
+    public static Pixels pixels(Path file) throws IOException {
+        int orientation = orientation(metadata(file));
+        try (Source source = Source.open(file)) {
+            ImageReader reader = source.reader;
+            if ((long) reader.getWidth(0) * reader.getHeight(0) > MAX_COMPARED_PIXELS) {
+                throw new NotComparable("The picture is too large to compare");
+            }
+            BufferedImage in = reader.read(0);
+            if (Arrays.stream(in.getColorModel().getComponentSize()).anyMatch(bits -> bits > 8)) {
+                throw new NotComparable("Converting deep color would hide differences");
+            }
+            if (reader.getFormatName().matches("(?i)gif|webp") && isAnimated(file)) {
+                throw new NotComparable("The picture is animated");
+            }
+            boolean sideways = orientation >= 5;
+            BufferedImage out = new BufferedImage(sideways ? in.getHeight() : in.getWidth(),
+                    sideways ? in.getWidth() : in.getHeight(), BufferedImage.TYPE_INT_ARGB);
+            Graphics2D g = out.createGraphics();
+            g.setComposite(AlphaComposite.Src);
+            g.drawImage(in, upright(orientation, in.getWidth(), in.getHeight()), null);
+            g.dispose();
+            int[] argb = ((DataBufferInt) out.getRaster().getDataBuffer()).getData();
+            boolean lossy = !reader.getFormatName().matches("(?i)png|bmp|gif|tiff?");
+            return new Pixels(file, out.getWidth(), out.getHeight(), argb, lossy, orientation != 1);
+        }
+    }
+
+    private static boolean isAnimated(Path file) throws IOException {
+        try (ImageInputStream stream = ImageIO.createImageInputStream(file.toFile())) {
+            ImageReader reader = ImageIO.getImageReaders(stream).next();
+            try {
+                reader.setInput(stream); // counting needs to go back and forth, unlike reading
+                return reader.getNumImages(true) > 1;
+            } finally {
+                reader.dispose();
+            }
+        }
     }
 
     /** Reads size, date, camera and keywords without decoding the picture. */
@@ -58,7 +116,7 @@ final class Images {
             int height = source.reader.getHeight(0);
             boolean sideways = orientation(metadata) >= 5;
             return new Details(sideways ? height : width, sideways ? width : height,
-                    taken(metadata), camera(metadata), keywords(metadata));
+                    taken(metadata), camera(metadata), author(metadata), keywords(metadata));
         }
     }
 
@@ -161,6 +219,12 @@ final class Images {
         String name = Stream.of(exif.getString(ExifIFD0Directory.TAG_MAKE), exif.getString(ExifIFD0Directory.TAG_MODEL))
                 .filter(Objects::nonNull).map(Images::clean).filter(s -> !s.isEmpty()).collect(Collectors.joining(" "));
         return name.isEmpty() ? null : name;
+    }
+
+    private static String author(Metadata metadata) {
+        IptcDirectory iptc = metadata.getFirstDirectoryOfType(IptcDirectory.class);
+        String name = iptc == null ? null : iptc.getString(IptcDirectory.TAG_BY_LINE);
+        return name == null || clean(name).isEmpty() ? null : clean(name);
     }
 
     private static List<String> keywords(Metadata metadata) {
