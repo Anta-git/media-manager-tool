@@ -19,7 +19,9 @@ const saved = (): Promise<Saved> =>
 async function found(q: string) {
   const search = (await saved()).searches[q.trim().toLowerCase().replace(/\s+/g, ' ')]
   if (!search) {
-    throw new Error('This demo plays back saved results, and that search was not saved. Try a tag, or a search under Tips.')
+    throw new Error(
+      'This demo can’t search for that. It only works with the tags and the example searches under Tips. The full app can search for anything.',
+    )
   }
   if ('error' in search) throw new Error(search.error)
   return search

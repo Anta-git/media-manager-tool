@@ -105,8 +105,8 @@ export function App() {
     <>
       {DEMO && (
         <p className="demo">
-          A demo with sample pictures. It shows results saved from the real app, so changes are turned off.{' '}
-          <a href="credits.html">Photo credits</a>
+          This is a demo with sample pictures. Only some searches work, and nothing can be changed.{' '}
+          <a href="../">Get the full app</a> · <a href="credits.html">Photo credits</a>
         </p>
       )}
       <header>
