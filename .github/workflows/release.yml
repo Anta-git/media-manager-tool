@@ -1,9 +1,9 @@
-# Builds the downloads. A tag such as v0.1.0 puts them in a draft release, to look over and publish by hand.
+# Builds the downloads. On main, it also publishes them when the version in pom.xml has not been released yet.
 name: Downloads
 
 on:
   push:
-    tags: ['v*']
+    branches: [main]
   pull_request:
     paths: [.github/workflows/release.yml, .github/package.sh, pom.xml]
 
@@ -37,17 +37,26 @@ jobs:
           if-no-files-found: error
 
   release:
-    if: github.ref_type == 'tag'
+    if: github.event_name == 'push'
     needs: package
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    concurrency: release
     steps:
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           path: files
           merge-multiple: true
-      - run: gh release create "$GITHUB_REF_NAME" files/* --draft --verify-tag --title "Media Manager ${GITHUB_REF_NAME#v}" --generate-notes
+      - name: Publish a new version
+        run: |
+          version=$(sed -n 's|^  <version>\(.*\)</version>|\1|p' pom.xml)
+          released=$(gh release list --limit 200 --json tagName --jq '.[].tagName')
+          if grep -qxF "v$version" <<< "$released"; then
+            echo "Version $version is already released"
+          else
+            gh release create "v$version" files/* --target "$GITHUB_SHA" --title "Media Manager $version" --generate-notes
+          fi
         env:
           GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}

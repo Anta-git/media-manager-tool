@@ -78,4 +78,4 @@ Needs Java 21, Maven and Node 22. Tests run against a real PostgreSQL, which the
     java -jar target/media-manager-tool-0.1.0.jar                # run it
     cd web && npm run dev                                        # the page alone, reloading as you edit
 
-To release a version, push a tag such as `v0.1.0`. That builds the downloads and puts them in a draft release to publish by hand.
+To release a version, raise the version in `pom.xml` on `main`. That builds the downloads, checks that they start, and publishes them.
