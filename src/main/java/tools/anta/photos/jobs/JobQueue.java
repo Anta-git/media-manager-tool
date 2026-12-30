@@ -24,13 +24,12 @@ public class JobQueue {
         this.db = db;
     }
 
-    /** Adds a job, or returns the unfinished one that already does the same thing. */
+    /** Adds a job, or returns the unfinished one that does the same thing. If that is already running, it runs again after. */
     @Transactional
     public Job add(String type, String argument) {
-        // The update changes nothing, but makes RETURNING include the existing row.
         return db.sql("INSERT INTO jobs (type, argument) VALUES (?, ?) "
                         + "ON CONFLICT (type, argument) WHERE state IN ('queued', 'running') "
-                        + "DO UPDATE SET type = excluded.type RETURNING " + COLUMNS)
+                        + "DO UPDATE SET again = jobs.state = 'running' RETURNING " + COLUMNS)
                 .params(type, argument).query(Job.class).single();
     }
 
@@ -40,7 +39,7 @@ public class JobQueue {
         db.sql("UPDATE jobs SET state = 'failed', finished_at = now(), message = 'Gave up after ' || attempts || ' tries' "
                 + "WHERE state = 'running' AND lease_until < now() AND attempts >= ?").param(MAX_ATTEMPTS).update();
         // SKIP LOCKED lets several workers claim at once without waiting for, or taking, each other's job.
-        return db.sql("UPDATE jobs SET state = 'running', worker = ?, attempts = attempts + 1, "
+        return db.sql("UPDATE jobs SET state = 'running', worker = ?, attempts = attempts + 1, again = false, "
                         + "lease_until = now() + ? * interval '1 millisecond' "
                         + "WHERE id = (SELECT id FROM jobs WHERE state = 'queued' OR (state = 'running' AND lease_until < now()) "
                         + "ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING " + COLUMNS)
@@ -65,7 +64,9 @@ public class JobQueue {
     }
 
     public void finish(long id, UUID worker, String state, String message) {
-        db.sql("UPDATE jobs SET state = ?, message = ?, finished_at = now(), lease_until = NULL "
+        db.sql("UPDATE jobs SET state = CASE WHEN again THEN 'queued' ELSE ? END, message = ?, "
+                + "finished_at = CASE WHEN again THEN NULL ELSE now() END, "
+                + "attempts = CASE WHEN again THEN 0 ELSE attempts END, cancel_requested = false, lease_until = NULL "
                 + "WHERE id = ? AND worker = ? AND state = 'running'").params(state, message, id, worker).update();
     }
 
@@ -76,7 +77,7 @@ public class JobQueue {
     }
 
     public void cancel(long id) {
-        db.sql("UPDATE jobs SET cancel_requested = true, "
+        db.sql("UPDATE jobs SET cancel_requested = true, again = false, "
                 + "finished_at = CASE WHEN state = 'queued' THEN now() END, "
                 + "state = CASE WHEN state = 'queued' THEN 'cancelled' ELSE state END "
                 + "WHERE id = ? AND state IN ('queued', 'running')").param(id).update();

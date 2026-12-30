@@ -164,7 +164,12 @@ public class FolderScan implements JobHandler {
         return found;
     }
 
-    static String extension(String name) {
+    /** The endings of file names that the library picks up. */
+    public static Set<String> types() {
+        return Images.TYPES.keySet();
+    }
+
+    public static String extension(String name) {
         return name.substring(name.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
     }
 

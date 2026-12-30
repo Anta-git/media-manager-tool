@@ -18,6 +18,8 @@ export type Photo = {
 export type Page = { total: number; photos: Photo[] }
 export type TagCount = { name: string; count: number }
 export type Stats = { photos: number; bytes: number; unreadable: number }
+/** Where dropped pictures are copied, and the kinds the app reads. */
+export type Added = { path: string; types: string[] }
 export type Job = {
   id: number
   type: 'scan' | 'duplicates' | 'remove-duplicates'
@@ -38,7 +40,10 @@ export type Sort = 'NEWEST' | 'OLDEST' | 'LARGEST' | 'NAME'
 async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(`/api/${path}`, {
     ...init,
-    headers: { 'X-Media-Manager': '1', 'Content-Type': 'application/json' },
+    headers: {
+      'X-Media-Manager': '1',
+      'Content-Type': init.body instanceof Blob ? 'application/octet-stream' : 'application/json',
+    },
   }).catch((e) => {
     if (init.signal?.aborted) throw e
     throw new Error('Media Manager is not running. Start it, then reload this page.')
@@ -63,6 +68,10 @@ const server = {
   removeTag: (id: number, name: string) => call<string[]>(`photos/${id}/tags?${query({ name })}`, { method: 'DELETE' }),
   setFavorite: (id: number, on: boolean) => send<void>('PUT', `photos/${id}/favorite`, { on }),
   scan: (path: string) => send<Job>('POST', 'scans', { path }),
+  pickFolders: () => call<Job[]>('scans/pick', { method: 'POST' }),
+  added: () => call<Added>('added'),
+  add: (name: string, file: File, signal: AbortSignal) =>
+    call<void>(`added?${query({ name, modified: file.lastModified })}`, { method: 'PUT', body: file, signal }),
   duplicates: (offset: number) => call<Duplicates>(`duplicates?${query({ offset })}`),
   findDuplicates: () => call<Job>('duplicates/search', { method: 'POST' }),
   setKeep: (id: number, keep: boolean) => send<void>('PUT', `duplicates/${id}`, { keep }),

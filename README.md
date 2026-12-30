@@ -1,7 +1,7 @@
 # Media Manager
 
 Browse, search and tag a large picture collection on your own computer. A Java and PostgreSQL app with a React page.
-Your pictures stay where they are. Nothing is moved or removed unless you confirm it.
+Your pictures are never moved or removed unless you confirm it.
 
 - **Search language**: `(cat or dog) -type:png width>=1920 year:2023`, with errors that point at the mistake.
 - **Duplicate finder**: matches the same picture across sizes, formats and quality, and treats small edits as different.
@@ -21,13 +21,20 @@ Java and PostgreSQL are included.
 - **Linux**: unpack `media-manager-linux.tar.gz` and run `media-manager/bin/media-manager`.
 - **Anything else**, such as a Mac: install Java 21 or newer and run `java -jar media-manager.jar`.
 
-It opens http://localhost:8080 in your browser. Paste a folder path to scan it.
+It opens http://localhost:8080 in your browser. There are two ways to add pictures, and both take many at once:
+
+- **Select folders** opens the system's folder window. The pictures stay where they are.
+- **Drop** pictures or folders anywhere on the page. A browser doesn't say where a dropped file is, so these are copied to
+  `Media Manager` in your Pictures folder.
+
+The download has a [README.txt](package/README.txt) with the same instructions.
 
 The index and thumbnails are kept in `.media-manager` in your home folder. Settings go on the command line, after the app's name:
 
 | Setting | What it does |
 |---|---|
 | `--photos.data-dir=D:\index` | Keeps the index somewhere else |
+| `--photos.added-dir=D:\pictures` | Copies dropped pictures somewhere else |
 | `--photos.database-url=jdbc:postgresql://…` | Uses your own PostgreSQL instead of the bundled one |
 | `--server.port=9000` | Uses another port |
 | `--photos.open-browser=false` | Does not open the browser |
@@ -49,6 +56,7 @@ The pictures are CC BY 2.0, and their photographers are listed in [credits.html]
 
 | Package | What it does |
 |---|---|
+| `add` | Opens the system's folder window, through Windows' COM interface or the desktop's own tool, and stores dropped pictures. |
 | `search` | Turns the text into a tree with a recursive descent parser, then into SQL. User text only ever becomes parameters. |
 | `jobs` | A job queue in PostgreSQL. Workers claim jobs with `FOR UPDATE SKIP LOCKED` and hold them through a lease. |
 | `duplicates` | Finds candidates with tiny signatures, then compares each pair strictly. |
@@ -75,7 +83,7 @@ Java, and checks that PostgreSQL picks the same pictures.
 Needs Java 21, Maven and Node 22. Tests run against a real PostgreSQL, which they start themselves.
 
     mvn verify                                                   # build and test everything
-    java -jar target/media-manager-tool-0.1.0.jar                # run it
+    java -jar target/media-manager-tool-0.2.0.jar                # run it
     cd web && npm run dev                                        # the page alone, reloading as you edit
 
 To release a version, raise the version in `pom.xml` on `main`. That builds the downloads, checks that they start, and publishes them.
