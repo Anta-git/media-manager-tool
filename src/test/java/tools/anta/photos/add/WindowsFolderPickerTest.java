@@ -3,7 +3,10 @@ package tools.anta.photos.add;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.fail;
 
+import com.sun.jna.Memory;
+import com.sun.jna.Pointer;
 import com.sun.jna.platform.win32.User32;
 import com.sun.jna.platform.win32.WinDef.HWND;
 import com.sun.jna.platform.win32.WinDef.LPARAM;
@@ -12,9 +15,11 @@ import com.sun.jna.platform.win32.WinUser;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledOnOs;
 import org.junit.jupiter.api.condition.OS;
@@ -25,6 +30,10 @@ import org.junit.jupiter.api.io.TempDir;
 class WindowsFolderPickerTest {
     private static final int OK = 1;
     private static final int CANCEL = 2;
+    private static final int NAME_FIELD = 0x480;
+    private static final int GWL_ID = -12;
+    private static final int WM_COMMAND = 0x0111;
+    private static final int WM_SETTEXT = 0x000C;
     @TempDir
     Path temp;
 
@@ -50,24 +59,50 @@ class WindowsFolderPickerTest {
                 "The window would open behind the browser");
         Thread.sleep(1500); // it fills in its controls after appearing
         if (typed != null) {
-            HWND[] edit = {null};
-            User32.INSTANCE.EnumChildWindows(window, (child, data) -> {
-                char[] name = new char[64];
-                int length = User32.INSTANCE.GetClassName(child, name, name.length);
-                if (new String(name, 0, length).equals("Edit") && User32.INSTANCE.IsWindowVisible(child)) {
-                    edit[0] = child;
-                    return false;
-                }
-                return true;
-            }, null);
-            assertNotNull(edit[0], "The window has no name field");
-            for (char c : typed.toCharArray()) {
-                User32.INSTANCE.PostMessage(edit[0], WinUser.WM_CHAR, new WPARAM(c), new LPARAM(0));
-            }
-            Thread.sleep(500);
+            Memory text = new Memory((typed.length() + 1L) * 2);
+            text.setWideString(0, typed);
+            User32.INSTANCE.SendMessage(control(window, NAME_FIELD), WM_SETTEXT, new WPARAM(0),
+                    new LPARAM(Pointer.nativeValue(text)));
         }
-        User32.INSTANCE.PostMessage(window, 0x0111 /* WM_COMMAND */, new WPARAM(button), new LPARAM(0));
-        return picked.get(20, TimeUnit.SECONDS);
+        // The first press may only go to the folder, and the second then selects it.
+        for (int i = 0; i < 10; i++) {
+            User32.INSTANCE.PostMessage(window, WM_COMMAND, new WPARAM(button),
+                    new LPARAM(Pointer.nativeValue(control(window, button).getPointer())));
+            try {
+                return picked.get(2, TimeUnit.SECONDS);
+            } catch (TimeoutException e) {
+                // press again
+            }
+        }
+        return fail("The window stayed open. It holds:\n" + String.join("\n", controls(window)));
+    }
+
+    private static HWND control(HWND window, int id) {
+        HWND[] found = {null};
+        User32.INSTANCE.EnumChildWindows(window, (child, data) -> {
+            if (User32.INSTANCE.GetWindowLong(child, GWL_ID) == id && User32.INSTANCE.IsWindowVisible(child)) {
+                found[0] = child;
+            }
+            return found[0] == null;
+        }, null);
+        assertNotNull(found[0], () -> "No control " + id + " in:\n" + String.join("\n", controls(window)));
+        return found[0];
+    }
+
+    /** Describes everything in the window, to tell from a log what went wrong. */
+    private static List<String> controls(HWND window) {
+        List<String> all = new ArrayList<>();
+        User32.INSTANCE.EnumChildWindows(window, (child, data) -> {
+            char[] type = new char[64];
+            int length = User32.INSTANCE.GetClassName(child, type, type.length);
+            char[] text = new char[260];
+            int written = User32.INSTANCE.GetWindowText(child, text, text.length);
+            all.add("%d %s '%s' visible=%s style=%x".formatted(User32.INSTANCE.GetWindowLong(child, GWL_ID),
+                    new String(type, 0, length), new String(text, 0, written), User32.INSTANCE.IsWindowVisible(child),
+                    User32.INSTANCE.GetWindowLong(child, WinUser.GWL_STYLE)));
+            return true;
+        }, null);
+        return all;
     }
 
     @Test
