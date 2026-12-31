@@ -48,9 +48,27 @@ class JobQueueTest extends AppTest {
         long id = queue.add("scan", "/a").id();
         assertEquals(id, queue.add("scan", "/a").id());
         queue.claim(first, LEASE).orElseThrow();
+        queue.finish(id, first, "done", "ok");
+        assertEquals("done", queue.find(id).orElseThrow().state());
+        assertTrue(queue.add("scan", "/a").id() > id);
+    }
+
+    @Test
+    void workAskedForWhileItRunsIsDoneOnceMore() {
+        long id = queue.add("scan", "/a").id();
+        queue.claim(first, LEASE).orElseThrow();
         assertEquals(id, queue.add("scan", "/a").id());
         queue.finish(id, first, "done", "ok");
-        assertTrue(queue.add("scan", "/a").id() > id);
+        assertEquals(id, queue.claim(second, LEASE).orElseThrow().id());
+        queue.finish(id, second, "done", "ok");
+        assertEquals("done", queue.find(id).orElseThrow().state());
+
+        long stopped = queue.add("scan", "/b").id();
+        queue.claim(first, LEASE).orElseThrow();
+        queue.add("scan", "/b");
+        queue.cancel(stopped);
+        queue.finish(stopped, first, "cancelled", "Stopped");
+        assertEquals("cancelled", queue.find(stopped).orElseThrow().state());
     }
 
     @Test

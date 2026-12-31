@@ -22,6 +22,7 @@ public final class TestDatabase {
 
     public static void use(DynamicPropertyRegistry registry) {
         registry.add("photos.data-dir", DATA::toString);
+        registry.add("photos.added-dir", () -> DATA.resolve("added").toString());
         registry.add("photos.open-browser", () -> false);
     }
 }

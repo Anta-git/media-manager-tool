@@ -47,7 +47,25 @@ body > #root > .error { margin: 12px 20px 0; }
 
 .columns { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 24px; padding: 20px; }
 aside { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; align-content: start; }
-.add { display: flex; gap: 8px; }
+.ways { display: flex; flex-wrap: wrap; gap: 8px; }
+aside .ways button { flex: 1; padding: 6px 8px; white-space: nowrap; }
+.main { background: var(--accent); border-color: var(--accent); color: var(--back); }
+.hint { margin: 0 0 10px; font-size: 0.87rem; color: var(--dim); }
+.welcome { max-width: 680px; margin: 0 auto; padding: 8vh 20px 40px; }
+.drop { border: 2px dashed var(--line); border-radius: 12px; padding: 40px 24px; text-align: center; background: var(--panel); }
+.drop svg { width: 64px; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.drop h2 { font-size: 1.4rem; margin: 8px 0 4px; }
+.drop > p { margin: 0 0 20px; color: var(--dim); }
+.drop .ways { justify-content: center; }
+.drop .add, .drop .job { max-width: 420px; margin: 12px auto 0; }
+.welcome dl { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin: 24px 0 0; font-size: 0.93rem; }
+.welcome dt { font-weight: 600; }
+.welcome dd { margin: 4px 0 0; color: var(--dim); }
+.dropping {
+  position: fixed; inset: 12px; z-index: 2; display: grid; place-items: center; pointer-events: none; font-size: 1.6rem;
+  border: 3px dashed var(--accent); border-radius: 12px; color: var(--accent); background: color-mix(in srgb, var(--back) 85%, transparent);
+}
+.add { display: flex; gap: 8px; margin-top: 8px; }
 .add input { flex: 1; }
 .job { margin-top: 12px; font-size: 0.87rem; color: var(--dim); }
 .job p { margin: 4px 0; }
@@ -111,6 +129,8 @@ dialog[open] { display: grid; grid-template-columns: minmax(0, 1fr) 320px; }
   header form { order: 1; flex-basis: 100%; }
   header select { margin-left: auto; }
   .columns { grid-template-columns: minmax(0, 1fr); padding: 12px; }
+  .welcome { padding-top: 20px; }
+  .welcome dl { grid-template-columns: 1fr; gap: 16px; }
   .copy { width: calc(50% - 8px); }
   .tags { display: flex; flex-wrap: wrap; gap: 2px 16px; max-height: 7.5em; overflow: auto; }
   .grid { grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)); }

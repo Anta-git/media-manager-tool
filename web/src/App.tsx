@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
+import { AddMore, useAdding, Welcome } from './Add'
 import { api, DEMO, fileSize, type Photo, type Sort, type Stats, type TagCount } from './api'
 import searches from './demo-searches.json'
 import { Duplicates } from './Duplicates'
-import { JobStatus, useJob } from './jobs'
-import { Scans } from './Scans'
+import { useJob } from './jobs'
 import { Viewer } from './Viewer'
 
 const EXAMPLES = DEMO
@@ -87,6 +87,8 @@ export function App() {
 
   const changed = useCallback(() => setVersion((v) => v + 1), [])
   const jobs = useJob(changed)
+  const adding = useAdding(jobs, !DEMO)
+  const empty = !DEMO && page === 'library' && stats?.photos === 0
   const showDuplicates = () => {
     setPage('duplicates')
     setHelp(false)
@@ -179,67 +181,66 @@ export function App() {
         </dl>
       )}
 
-      <div className="columns">
-        <aside>
-          {!DEMO && (
-            <>
-              <Scans onStart={jobs.start} />
-              <JobStatus {...jobs} />
-            </>
-          )}
-          {page === 'library' && tags.length > 0 && (
-            <section>
-              <h2>Tags</h2>
-              <ul className="tags">
-                {tags.map((t) => (
-                  <li key={t.name}>
-                    <button onClick={() => search(q && !DEMO ? `(${q}) ${words(t.name)}` : words(t.name))}>{t.name}</button>
-                    <span>{t.count.toLocaleString()}</span>
+      {adding.over && <div className="dropping">Drop to add</div>}
+      {empty ? (
+        <Welcome adding={adding} jobs={jobs} />
+      ) : (
+        <div className="columns">
+          <aside>
+            {!DEMO && <AddMore adding={adding} jobs={jobs} />}
+            {page === 'library' && tags.length > 0 && (
+              <section>
+                <h2>Tags</h2>
+                <ul className="tags">
+                  {tags.map((t) => (
+                    <li key={t.name}>
+                      <button onClick={() => search(q && !DEMO ? `(${q}) ${words(t.name)}` : words(t.name))}>{t.name}</button>
+                      <span>{t.count.toLocaleString()}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </aside>
+
+          {page === 'duplicates' ? (
+            <Duplicates version={version} busy={jobs.busy} onStart={jobs.start} />
+          ) : (
+            <main>
+              {total !== null && stats && (
+                <p className="count" role="status">
+                  {q
+                    ? `${total.toLocaleString()} of ${stats.photos.toLocaleString()} pictures`
+                    : `${stats.photos.toLocaleString()} pictures, ${fileSize(stats.bytes)}`}
+                </p>
+              )}
+              <ul className="grid">
+                {photos.map((photo, i) => (
+                  <li key={photo.id}>
+                    <button className="tile" onClick={() => setOpen(i)} aria-label={photo.name}>
+                      {photo.error ? (
+                        <span className="broken">Can’t read {photo.name}</span>
+                      ) : (
+                        <img src={api.thumbnail(photo)} alt="" loading="lazy" />
+                      )}
+                    </button>
+                    {photo.favorite && (
+                      <span className="star" title="Favorite">
+                        ★
+                      </span>
+                    )}
                   </li>
                 ))}
               </ul>
-            </section>
+              {total !== null && photos.length < total && (
+                <button className="more" onClick={more}>
+                  Show more
+                </button>
+              )}
+            </main>
           )}
-        </aside>
-
-        {page === 'duplicates' ? (
-          <Duplicates version={version} busy={jobs.busy} onStart={jobs.start} />
-        ) : (
-          <main>
-            {total !== null && stats && (
-              <p className="count" role="status">
-                {q
-                  ? `${total.toLocaleString()} of ${stats.photos.toLocaleString()} pictures`
-                  : `${stats.photos.toLocaleString()} pictures, ${fileSize(stats.bytes)}`}
-              </p>
-            )}
-            {stats?.photos === 0 && <p>Add a folder to see its pictures here. Nothing in the folder is changed.</p>}
-            <ul className="grid">
-              {photos.map((photo, i) => (
-                <li key={photo.id}>
-                  <button className="tile" onClick={() => setOpen(i)} aria-label={photo.name}>
-                    {photo.error ? (
-                      <span className="broken">Can’t read {photo.name}</span>
-                    ) : (
-                      <img src={api.thumbnail(photo)} alt="" loading="lazy" />
-                    )}
-                  </button>
-                  {photo.favorite && (
-                    <span className="star" title="Favorite">
-                      ★
-                    </span>
-                  )}
-                </li>
-              ))}
-            </ul>
-            {total !== null && photos.length < total && (
-              <button className="more" onClick={more}>
-                Show more
-              </button>
-            )}
-          </main>
-        )}
-      </div>
+        </div>
+      )}
 
       {open !== null && photos[open] && (
         <Viewer

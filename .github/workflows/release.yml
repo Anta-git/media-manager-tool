@@ -5,7 +5,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    paths: [.github/workflows/release.yml, .github/package.sh, pom.xml]
+    paths: [.github/workflows/release.yml, .github/package.sh, package/**, pom.xml]
 
 permissions:
   contents: read

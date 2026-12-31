@@ -8,6 +8,7 @@ const title = (job: Job) =>
 /** Follows the job that is running, or shows how the last one ended. */
 export function useJob(onChange: () => void) {
   const [job, setJob] = useState<Job>()
+  const [waiting, setWaiting] = useState(0) // jobs after this one
   const [error, setError] = useState('')
   const last = useRef('')
   const busy = active(job)
@@ -24,6 +25,7 @@ export function useJob(onChange: () => void) {
         if (last.current && seen !== last.current) onChange()
         last.current = seen || 'none'
         setJob(now)
+        setWaiting(jobs.filter((j) => active(j) && j !== now).length)
         if (jobs.some(active)) timer = window.setTimeout(check, 700)
       } catch {
         if (!stop) timer = window.setTimeout(check, 3000)
@@ -49,10 +51,10 @@ export function useJob(onChange: () => void) {
   }, [])
 
   const cancel = () => job && api.cancel(job.id).catch((e: Error) => setError(e.message))
-  return { job, busy, error, start, cancel }
+  return { job, busy, waiting, error, start, cancel }
 }
 
-export function JobStatus({ job, busy, error, cancel }: ReturnType<typeof useJob>) {
+export function JobStatus({ job, busy, waiting, error, cancel }: ReturnType<typeof useJob>) {
   return (
     <div className="job" aria-live="polite">
       {error && <p className="error">{error}</p>}
@@ -66,8 +68,10 @@ export function JobStatus({ job, busy, error, cancel }: ReturnType<typeof useJob
           <progress aria-label="Progress" {...(job.total ? { value: job.done, max: job.total } : {})} />
           <p>
             {job.message ?? 'Waiting'}
-            {job.total > 0 && `: ${job.done.toLocaleString()} of ${job.total.toLocaleString()}`} <button onClick={cancel}>Stop</button>
+            {job.total > 0 && `: ${job.done.toLocaleString()} of ${job.total.toLocaleString()}`}{' '}
+            <button onClick={cancel}>Stop</button>
           </p>
+          {waiting > 0 && <p>{waiting.toLocaleString()} more waiting</p>}
         </>
       )}
       {job && !busy && <p>{job.message ?? 'Stopped'}</p>}

@@ -31,6 +31,11 @@ mkdir target/package/input
 cp target/media-manager-tool-*.jar target/package/input/app.jar
 jpackage --type app-image --name "$name" --input target/package/input --main-jar app.jar --dest target/package \
   --jlink-options "--strip-debug --no-man-pages --no-header-files --compress zip-6" "${options[@]}"
+if [ "${RUNNER_OS:-Linux}" = Windows ]; then
+  sed 's/\r\?$/\r/' package/README.txt > "target/package/$name/README.txt"
+else
+  cp package/README.txt "target/package/$name/"
+fi
 
 # Not on the PATH of a normal computer, so make sure the app does not need it
 unset JAVA_HOME JAVA_TOOL_OPTIONS

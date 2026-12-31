@@ -14,6 +14,8 @@ server:
 photos:
   # The index and thumbnails. Your pictures are never copied here.
   data-dir: ${user.home}/.media-manager
+  # Where pictures dropped on the page are copied. Empty means Media Manager inside your Pictures folder
+  added-dir: ""
   # Leave empty to use the bundled PostgreSQL, or give a JDBC URL to use your own
   database-url: ""
   open-browser: true
